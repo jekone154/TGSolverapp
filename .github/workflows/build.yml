@@ -1,0 +1,35 @@
+name: Build APK
+
+on:
+  workflow_dispatch:     # кнопка "Run workflow" в вкладке Actions
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Найти папку с buildozer.spec
+        id: locate
+        run: |
+          SPEC_DIR=$(dirname "$(find . -maxdepth 3 -name buildozer.spec | head -n 1)")
+          SPEC_DIR=${SPEC_DIR#./}
+          if [ -z "$SPEC_DIR" ]; then SPEC_DIR="."; fi
+          echo "Найдено в: $SPEC_DIR"
+          echo "dir=$SPEC_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK with Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          command: buildozer android debug
+          buildozer_version: stable
+          workdir: ${{ steps.locate.outputs.dir }}
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tgsolver-apk
+          path: ${{ steps.buildozer.outputs.filename }}
