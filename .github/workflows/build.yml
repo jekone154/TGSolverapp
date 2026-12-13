@@ -1,15 +1,22 @@
 name: Build APK
 
 on:
-  workflow_dispatch:     # кнопка "Run workflow" в вкладке Actions
+  workflow_dispatch:
   push:
     branches: [ main, master ]
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+    container:
+      image: ghcr.io/kivy/buildozer:latest
+      options: --user root
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Mark workspace as safe for git
+        run: git config --global --add safe.directory /__w/*/*
 
       - name: Найти папку с buildozer.spec
         id: locate
@@ -21,15 +28,12 @@ jobs:
           echo "dir=$SPEC_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build APK with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with:
-          command: buildozer android debug
-          buildozer_version: stable
-          workdir: ${{ steps.locate.outputs.dir }}
+        run: |
+          cd "${{ steps.locate.outputs.dir }}"
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: tgsolver-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: ${{ steps.locate.outputs.dir }}/bin/*.apk
