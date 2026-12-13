@@ -28,9 +28,11 @@ jobs:
           echo "dir=$SPEC_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build APK with Buildozer
+        env:
+          BUILDOZER_ALLOW_ROOT: "1"
         run: |
           cd "${{ steps.locate.outputs.dir }}"
-          buildozer -v android debug
+          yes | buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
